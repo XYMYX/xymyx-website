@@ -23,6 +23,7 @@ button,.knopf{font:inherit;font-size:1.1875rem;line-height:1.2;min-height:52px;p
 .voll{background:var(--gold);color:#000}
 button:disabled{border-color:#4d432f;background:none;color:#8d8068;cursor:default}
 :focus-visible{outline:2px solid var(--papier);outline-offset:3px}
+h1:focus-visible,#oeffnen:focus-visible{outline:none}
 
 #name form{max-width:420px;margin:3vh auto 0}
 #name label{display:block;font-size:clamp(1.6rem,8.2vw,2rem);line-height:1.12}
@@ -98,8 +99,9 @@ fieldset{border:0;padding:0;margin:0 0 20px;border-top:1px solid #4d432f}
     <h1 tabindex="-1"></h1>
     <div class="wert"></div>
     <p class="info">Schick mir deine Wahl. Danach kaufe ich die Karte und sende dir den Code.</p>
-    <a class="knopf voll" id="wa" target="_blank" rel="noopener">Per WhatsApp senden</a>
+    <a class="knopf voll" id="wa">Per WhatsApp senden</a>
     <p class="hilfe">Such mich in WhatsApp in deinen Kontakten aus und tippe auf Senden.</p>
+    <button id="teilen" hidden>Anders senden</button>
     <a class="knopf" id="sms">Per SMS senden</a>
     <button id="andere">Andere Karte wählen</button>
   </div>
@@ -122,7 +124,7 @@ const KARTEN = [
 
 const $ = s => document.querySelector(s);
 const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let name = "", karte = "", seite = "";
+let name = "", karte = "", seite = "", mitteilung = "";
 
 /* ===== Papier: kleine 3D-Rechnung auf Canvas ===== */
 const cv = $("#c"), g = cv.getContext("2d");
@@ -323,8 +325,9 @@ function fuellen() {
   $("#schluss h1").textContent = karte;
   $("#schluss h1").style.fontSize = karte.length > 12 ? "clamp(2.125rem,10.5vw,3rem)" : "";
   $(".wert").textContent = "Geschenkkarte, " + BETRAG;
-  const txt = encodeURIComponent("Ich habe mein Geschenk ausgesucht.\nName: " + name + "\nGeschenkkarte: " + karte + ", " + BETRAG);
-  $("#wa").href = "https://wa.me/?text=" + txt;
+  mitteilung = "Ich habe mein Geschenk ausgesucht.\nName: " + name + "\nGeschenkkarte: " + karte + ", " + BETRAG;
+  const txt = encodeURIComponent(mitteilung);
+  $("#wa").href = "whatsapp://send?text=" + txt;
   $("#sms").href = "sms:?&body=" + txt;
 }
 const wechsel = async (s, ms) => { seite = s; zeige(null); await kameraNach(s, ms); zeige(s, true); merken(); };
@@ -351,6 +354,9 @@ $("#zurwahl").addEventListener("click", () => wechsel("wahl", 1000));
 $("#karten").innerHTML = KARTEN.map((k, i) => `<label class="karte"><input type="radio" name="k" value="${i}"><b>${k[0]}</b><small>${k[1]}</small><svg viewBox="-13 -13 26 26" aria-hidden="true"><path d="M12 0 4.6 1.9 7.8 7.8 1.9 4.6 0 12-1.9 4.6-7.8 7.8-4.6 1.9-12 0-4.6-1.9-7.8-7.8-1.9-4.6 0-12 1.9-4.6 7.8-7.8 4.6-1.9Z"/></svg></label>`).join("");
 $("#karten").addEventListener("change", e => { karte = KARTEN[e.target.value][0]; $("#bestaetigen").disabled = false; });
 $("#bestaetigen").addEventListener("click", () => { if (!karte) return; fuellen(); wechsel("schluss", 900); });
+/* Teilen-Menü des Handys: enthält WhatsApp, Nachrichten usw. Wo es fehlt, bleibt der SMS-Knopf */
+if (navigator.share) { $("#teilen").hidden = false; $("#sms").hidden = true; }
+$("#teilen").addEventListener("click", () => navigator.share({text: mitteilung}).catch(() => {}));
 $("#andere").addEventListener("click", () => wechsel("wahl", 800));
 
 (async () => {
